@@ -2,9 +2,11 @@ package jackblack105;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.Serializable;
 
-public class Player {
-    // ATTRIBUTS
+public class Player implements Serializable {
+	// ATTRIBUTS
+    private static final long serialVersionUID = 1L;
     private String nom;
     private int porteMonnaie;
     private int miseActuelle;

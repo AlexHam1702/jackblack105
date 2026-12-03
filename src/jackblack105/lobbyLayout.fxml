@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="CENTER" spacing="25"
+      xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="jackblack105.LobbyController"
+      style="-fx-background-color: #121212; -fx-padding: 40;">
+
+    <Label text="Multijoueur Wi-Fi (LAN)"
+           style="-fx-text-fill: gold; -fx-font-size: 36px; -fx-font-weight: bold;"/>
+
+    <!-- STEP 1: CHOOSE HOST OR JOIN -->
+    <VBox fx:id="setupBox" alignment="CENTER" spacing="15" maxWidth="450">
+        <TextField fx:id="pseudoField" promptText="Votre pseudo (ex: Alex)"
+                   style="-fx-font-size: 16px; -fx-padding: 10;"/>
+
+        <Button text="Héberger une partie (Host)" onAction="#handleHost" maxWidth="Infinity"
+                style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 12;"/>
+
+        <Label text="— OU —" style="-fx-text-fill: #aaaaaa; -fx-font-size: 14px;"/>
+
+        <HBox spacing="10" alignment="CENTER">
+            <TextField fx:id="ipField" promptText="IP de l'hôte (ex: 192.168.1.42)" HBox.hgrow="ALWAYS"
+                       style="-fx-font-size: 16px; -fx-padding: 10;"/>
+            <Button text="Rejoindre" onAction="#handleJoin"
+                    style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-background-color: #2196F3; -fx-text-fill: white; -fx-padding: 10 20;"/>
+        </HBox>
+    </VBox>
+
+    <!-- STEP 2: WAITING ROOM (HIDDEN UNTIL CONNECTED) -->
+    <VBox fx:id="waitingBox" alignment="CENTER" spacing="15" maxWidth="450" visible="false" managed="false">
+        <Label fx:id="ipDisplayLabel" text=""
+               style="-fx-text-fill: #4CAF50; -fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+        <Label text="Joueurs connectés (max 3) :"
+               style="-fx-text-fill: white; -fx-font-size: 16px;"/>
+
+        <ListView fx:id="playersListView" prefHeight="150"
+                  style="-fx-font-size: 16px;"/>
+
+        <Button fx:id="btnStartGame" text="Lancer la partie" onAction="#handleStartGame"
+                visible="false" managed="false" maxWidth="Infinity"
+                style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: gold; -fx-text-fill: black; -fx-padding: 12;"/>
+    </VBox>
+
+    <Label fx:id="statusLabel" text=""
+           style="-fx-text-fill: #ff5252; -fx-font-size: 15px; -fx-font-weight: bold;"/>
+
+    <Button text="Retour au Menu" onAction="#handleBack"
+            style="-fx-font-size: 16px; -fx-background-color: #555555; -fx-text-fill: white; -fx-padding: 8 20;"/>
+</VBox>

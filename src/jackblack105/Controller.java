@@ -75,6 +75,16 @@ public class Controller {
         Platform.exit();
         System.exit(0);
     }
+    
+    @FXML
+    private void handleMultiplayer(javafx.event.ActionEvent event) {
+        try {
+            Parent lobbyRoot = FXMLLoader.load(getClass().getResource("lobbyLayout.fxml"));
+            ((javafx.scene.Node) event.getSource()).getScene().setRoot(lobbyRoot);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     @FXML
     public void launchGame(ActionEvent event) throws Exception {

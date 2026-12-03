@@ -1,6 +1,8 @@
 package jackblack105;
+import java.io.Serializable;
 
-public class Carte {
+public class Carte implements Serializable {
+	private static final long serialVersionUID = 1L;
     private String couleur;
     private String nom;
     private int valeur;

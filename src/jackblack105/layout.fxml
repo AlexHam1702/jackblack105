@@ -55,6 +55,9 @@
     	<Button text="Lancer la partie" onAction="#launchGame" 
             style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-padding: 10 20; -fx-background-color: #4CAF50; -fx-text-fill: white;"/>
             
+    	<Button text="Multijoueur (Wi-Fi)" onAction="#handleMultiplayer"
+        style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-background-color: #2196F3; -fx-text-fill: white; -fx-padding: 10 25;"/>
+        
     	<Button text="Quitter" onAction="#quitGame" 
             style="-fx-font-size: 14px; -fx-padding: 10 20; -fx-background-color: #f44336; -fx-text-fill: white;"/>
 	</HBox>
