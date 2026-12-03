@@ -2,7 +2,6 @@ package jackblack105;
 
 import javafx.event.ActionEvent;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -110,8 +109,7 @@ public class Controller {
         // Get the current window (Stage) from the button click event
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         
-        // Set the new scene and show it
-        stage.setScene(new Scene(gameBoard, 1920, 1080));
-        stage.show();
+        // Reuse the existing scene (already sized to the screen)
+        stage.getScene().setRoot(gameBoard);
     }
 }
