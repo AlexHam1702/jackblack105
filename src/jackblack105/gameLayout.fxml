@@ -65,19 +65,28 @@
         </bottom>
     </BorderPane>
     
-    <!-- VISUAL CARD DECK (TOP-RIGHT) -->
+<!-- VISUAL CARD DECK (TOP-RIGHT) -->
     <StackPane fx:id="deckVisual" StackPane.alignment="TOP_RIGHT"
                maxWidth="-Infinity" maxHeight="-Infinity" mouseTransparent="true">
         <StackPane.margin>
             <Insets top="30" right="40" />
         </StackPane.margin>
         <!-- 3 stacked card backs for a 3D deck effect -->
-        <Label prefWidth="75" prefHeight="105" translateX="6" translateY="6"
-               style="-fx-background-color: #1A237E; -fx-border-color: white; -fx-border-width: 2; -fx-background-radius: 6; -fx-border-radius: 6;"/>
-        <Label prefWidth="75" prefHeight="105" translateX="3" translateY="3"
-               style="-fx-background-color: #283593; -fx-border-color: white; -fx-border-width: 2; -fx-background-radius: 6; -fx-border-radius: 6;"/>
-        <Label text="♠" alignment="CENTER" prefWidth="75" prefHeight="105"
-               style="-fx-background-color: #303F9F; -fx-text-fill: gold; -fx-font-size: 32px; -fx-border-color: white; -fx-border-width: 2; -fx-background-radius: 6; -fx-border-radius: 6;"/>
+        <ImageView fitWidth="75" preserveRatio="true" translateX="6" translateY="6">
+            <image>
+                <Image url="@png cards/card backs/card back blue.png" />
+            </image>
+        </ImageView>
+        <ImageView fitWidth="75" preserveRatio="true" translateX="3" translateY="3">
+            <image>
+                <Image url="@png cards/card backs/card back blue.png" />
+            </image>
+        </ImageView>
+        <ImageView fitWidth="75" preserveRatio="true">
+            <image>
+                <Image url="@png cards/card backs/card back blue.png" />
+            </image>
+        </ImageView>
     </StackPane>
 
 </StackPane>

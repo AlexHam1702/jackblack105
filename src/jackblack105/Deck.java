@@ -14,8 +14,8 @@ public class Deck {
 
     // Fills the deck with 52 standard cards
     private void genererPaquet() {
-        String[] couleurs = {"Cœur", "Carreau", "Trèfle", "Pique"};
-        String[] noms = {"2", "3", "4", "5", "6", "7", "8", "9", "10", "Valet", "Dame", "Roi", "As"};
+        String[] couleurs = {"hearts", "diamonds", "clubs", "spades"};
+        String[] noms = {"2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king", "ace"};
         int[] valeurs = {2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10, 11};
 
         for (String couleur : couleurs) {

@@ -24,11 +24,19 @@ public class Carte {
     }
 
     public boolean isAs() {
-        return "As".equals(this.nom);
+        return "ace".equals(this.nom);
+    }
+
+    public String getCheminImage() {
+        return "png cards/card fronts/" + this.couleur + "/" + this.nom + " of " + this.couleur + ".png";
+    }
+
+    public static String getCheminDos() {
+        return "png cards/card backs/card back blue.png";
     }
 
     @Override
     public String toString() {
-        return this.nom + " de " + this.couleur;
+        return this.nom + " of " + this.couleur;
     }
 }

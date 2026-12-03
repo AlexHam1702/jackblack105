@@ -1,5 +1,6 @@
 package jackblack105;
 
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -41,6 +44,24 @@ public class GameController {
     private Deck deck;
     private Player croupier;
     private Set<Carte> cartesAnimees = new HashSet<>();
+    private final Map<String, Image> cacheImages = new HashMap<>();
+
+    private ImageView creerImageCarte(String cheminRelatif) {
+        Image img = cacheImages.computeIfAbsent(cheminRelatif, path -> {
+            InputStream stream = getClass().getResourceAsStream(path);
+            if (stream == null) {
+                System.err.println("Image introuvable : " + path);
+                return null;
+            }
+            return new Image(stream);
+        });
+
+        ImageView imageView = new ImageView(img);
+        imageView.setFitWidth(75);
+        imageView.setPreserveRatio(true);
+        imageView.setSmooth(true);
+        return imageView;
+    }
 
     public void initData(List<Player> selectedPlayers) {
         this.players = selectedPlayers;
@@ -193,27 +214,19 @@ public class GameController {
 
         for (int i = 0; i < croupier.getMain().size(); i++) {
             Carte carte = croupier.getMain().get(i);
-            Label cardLabel;
+            String chemin = (i == 1 && !isDealerTurn)
+                    ? Carte.getCheminDos()
+                    : carte.getCheminImage();
 
-            if (i == 1 && !isDealerTurn) {
-                cardLabel = new Label("Carte Cachée");
-                cardLabel.setStyle("-fx-background-color: #555555; -fx-text-fill: white; -fx-padding: 5 15; -fx-background-radius: 5; -fx-font-weight: bold;");
-            } else {
-                cardLabel = new Label(carte.toString());
-                cardLabel.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-padding: 5 15; -fx-background-radius: 5; -fx-font-weight: bold;");
-
-                if (carte.getCouleur().equals("Cœur") || carte.getCouleur().equals("Carreau")) {
-                    cardLabel.setStyle(cardLabel.getStyle() + "-fx-text-fill: red;");
-                }
-            }
-            cardsBox.getChildren().add(cardLabel);
+            ImageView cardView = creerImageCarte(chemin);
+            cardsBox.getChildren().add(cardView);
             
             if (!cartesAnimees.contains(carte)) {
                 cartesAnimees.add(carte);
-                animerCarte(cardLabel);
+                animerCarte(cardView);
             } else if (i == 1 && isDealerTurn && !carteCroupierRevelee) {
                 carteCroupierRevelee = true;
-                animerRetournement(cardLabel);
+                animerRetournement(cardView);
             }
         }
 
@@ -291,37 +304,20 @@ public class GameController {
         scoreLabel.setStyle("-fx-text-fill: white; -fx-font-size: 14px;");
         box.getChildren().add(scoreLabel);
 
-        int scoreBrut = 0;
-        for (Carte c : cartes) {
-            scoreBrut += c.getValeur();
-        }
-        int asReduits = (scoreBrut - score) / 10;
+        HBox cardsRow = new HBox(8);
+        cardsRow.setStyle("-fx-alignment: center;");
 
         for (Carte carte : cartes) {
-            String texteCarte = carte.toString();
-            if (carte.isAs()) {
-                if (asReduits > 0) {
-                    texteCarte += " (1)";
-                    asReduits--;
-                } else {
-                    texteCarte += " (11)";
-                }
-            }
-
-            Label cardLabel = new Label(texteCarte);
-            cardLabel.setStyle("-fx-background-color: white; -fx-text-fill: black; -fx-padding: 5 15; -fx-background-radius: 5; -fx-font-weight: bold;");
-
-            if (carte.getCouleur().equals("Cœur") || carte.getCouleur().equals("Carreau")) {
-                cardLabel.setStyle(cardLabel.getStyle() + "-fx-text-fill: red;");
-            }
-
-            box.getChildren().add(cardLabel);
+            ImageView cardView = creerImageCarte(carte.getCheminImage());
+            cardsRow.getChildren().add(cardView);
             
             if (!cartesAnimees.contains(carte)) {
                 cartesAnimees.add(carte);
-                animerCarte(cardLabel);
+                animerCarte(cardView);
             }
         }
+
+        box.getChildren().add(cardsRow);
 
         return box;
     }
