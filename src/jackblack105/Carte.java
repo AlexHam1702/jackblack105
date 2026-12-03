@@ -28,11 +28,11 @@ public class Carte {
     }
 
     public String getCheminImage() {
-        return "png cards/card fronts/" + this.couleur + "/" + this.nom + " of " + this.couleur + ".png";
+        return "./png cards/card fronts/" + this.couleur + "/" + this.nom + " of " + this.couleur + ".png";
     }
 
     public static String getCheminDos() {
-        return "png cards/card backs/card back blue.png";
+        return "./png cards/card backs/card back blue.png";
     }
 
     @Override
