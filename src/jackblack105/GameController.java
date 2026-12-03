@@ -1,13 +1,22 @@
 package jackblack105;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
 import javafx.animation.PauseTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -19,14 +28,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import java.util.HashSet;
-import java.util.Set;
-import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
-import javafx.animation.TranslateTransition;
-import javafx.animation.ScaleTransition;
-import javafx.geometry.Bounds;
-import javafx.scene.Node;
 
 public class GameController {
 
@@ -37,23 +38,20 @@ public class GameController {
     @FXML private Button btnAssurance;
     @FXML private Button btnSplit;
     @FXML private StackPane deckVisual;
-    private boolean carteCroupierRevelee = false;
 
+    private boolean carteCroupierRevelee = false;
     private List<Player> players;
     private int currentPlayerIndex = 0;
     private Deck deck;
     private Player croupier;
-    private Set<Carte> cartesAnimees = new HashSet<>();
     private final Map<String, Image> cacheImages = new HashMap<>();
-    
+
     private boolean isMultiplayer = false;
     private GameServer server; // Non-null only on the Host
     private GameClient client;
     private String localPlayerName;
     private Map<String, Integer> pendingBets = new HashMap<>();
     private VBox activeOverlay = null;
-
-    // Replace Set<Carte> with Set<String> so animations work across network updates
     private Set<String> cartesAnimees = new HashSet<>();
 
     private ImageView creerImageCarte(String cheminRelatif) {
@@ -74,6 +72,7 @@ public class GameController {
     }
 
     public void initData(List<Player> selectedPlayers) {
+        this.isMultiplayer = false;
         this.players = selectedPlayers;
         this.deck = new Deck();
         this.croupier = new Player("Croupier", 0);
@@ -82,11 +81,9 @@ public class GameController {
         buildPlayersUI();
         buildDealerUI();
 
-        Platform.runLater(() -> {
-            demanderMises();
-        });
+        Platform.runLater(this::demanderMises);
     }
-    
+
     public void initMultiplayerData(List<Player> selectedPlayers, GameServer server, GameClient client, String localPlayerName) {
         this.isMultiplayer = true;
         this.server = server;
@@ -97,7 +94,6 @@ public class GameController {
         this.croupier = new Player("Croupier", 0);
         this.currentPlayerIndex = 0;
 
-        // Re-route network listeners from LobbyController to GameController
         if (this.server != null) {
             this.server.setOnMessageReceived(this::onServerMessage);
         }
@@ -123,7 +119,6 @@ public class GameController {
             return;
         }
 
-        // Ignore action buttons if it's not that player's turn
         if (currentPlayerIndex >= players.size()) return;
         Player active = players.get(currentPlayerIndex);
         if (!active.getNom().equals(msg.playerName)) return;
@@ -182,7 +177,7 @@ public class GameController {
     private void broadcastState() {
         if (!isMultiplayer || server == null) return;
         NetworkMessage state = new NetworkMessage(NetworkMessage.Type.STATE_UPDATE);
-        state.players = new java.util.ArrayList<>(players);
+        state.players = new ArrayList<>(players);
         state.croupier = croupier;
         state.currentPlayerIndex = currentPlayerIndex;
         server.broadcast(state);
@@ -194,7 +189,7 @@ public class GameController {
             activeOverlay = null;
         }
     }
-    
+
     private void animerCarte(Node cardNode) {
         cardNode.setOpacity(0);
 
@@ -204,7 +199,6 @@ public class GameController {
                 return;
             }
 
-            // Get exact screen positions of the deck and the target card
             Bounds deckBounds = deckVisual.localToScene(deckVisual.getBoundsInLocal());
             Bounds cardBounds = cardNode.localToScene(cardNode.getBoundsInLocal());
 
@@ -227,14 +221,14 @@ public class GameController {
             new ParallelTransition(slide, fade).play();
         });
     }
-    
+
     private void animerRetournement(Node cardNode) {
         ScaleTransition flip = new ScaleTransition(Duration.millis(250), cardNode);
         flip.setFromX(0.0);
         flip.setToX(1.0);
         flip.play();
     }
-    
+
     private void demanderMises() {
         VBox overlay = new VBox(20);
         overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.85); -fx-alignment: center; -fx-padding: 50;");
@@ -252,7 +246,7 @@ public class GameController {
 
         for (Player p : players) {
             if (isMultiplayer && !p.getNom().equals(localPlayerName)) {
-                continue; // Only show the local player's own bet input
+                continue;
             }
             HBox ligne = new HBox(15);
             ligne.setStyle("-fx-alignment: center;");
@@ -273,26 +267,10 @@ public class GameController {
         btnValider.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
 
         btnValider.setOnAction(e -> {
-        	
-        	if (isMultiplayer) {
-                Player localP = inputs.keySet().iterator().next();
-                int montant = montantsValides.get(localP);
-                btnValider.setDisable(true);
-                erreurLabel.setStyle("-fx-text-fill: #4CAF50; -fx-font-size: 16px; -fx-font-weight: bold;");
-                erreurLabel.setText("Mise envoyée ! En attente des autres joueurs...");
-                client.send(new NetworkMessage(NetworkMessage.Type.BET, localPlayerName, montant));
-            } else {
-                for (Map.Entry<Player, Integer> entry : montantsValides.entrySet()) {
-                    entry.getKey().miser(entry.getValue());
-                }
-                fermerOverlayActif();
-                demarrerManche();
-            }
-        	
-        	
+            // 1. Validate inputs first
             Map<Player, Integer> montantsValides = new HashMap<>();
 
-            for (Player p : players) {
+            for (Player p : inputs.keySet()) {
                 try {
                     int montant = Integer.parseInt(inputs.get(p).getText().trim());
                     if (montant <= 0 || montant > p.getPorteMonnaie()) {
@@ -306,17 +284,27 @@ public class GameController {
                 }
             }
 
-            for (Map.Entry<Player, Integer> entry : montantsValides.entrySet()) {
-                entry.getKey().miser(entry.getValue());
+            // 2. Apply bets (Network vs Single-player)
+            if (isMultiplayer) {
+                Player localP = inputs.keySet().iterator().next();
+                int montant = montantsValides.get(localP);
+                btnValider.setDisable(true);
+                erreurLabel.setStyle("-fx-text-fill: #4CAF50; -fx-font-size: 16px; -fx-font-weight: bold;");
+                erreurLabel.setText("Mise envoyée ! En attente des autres joueurs...");
+                client.send(new NetworkMessage(NetworkMessage.Type.BET, localPlayerName, montant));
+            } else {
+                for (Map.Entry<Player, Integer> entry : montantsValides.entrySet()) {
+                    entry.getKey().miser(entry.getValue());
+                }
+                fermerOverlayActif();
+                demarrerManche();
             }
-
-            getGameStack().getChildren().remove(overlay);
-            demarrerManche();
         });
 
         overlay.getChildren().addAll(titre, champsMises, erreurLabel, btnValider);
         activeOverlay = overlay;
         getGameStack().getChildren().add(overlay);
+        if (btnRetourMenu != null) btnRetourMenu.toFront();
     }
 
     private void demarrerManche() {
@@ -360,9 +348,10 @@ public class GameController {
 
             ImageView cardView = creerImageCarte(chemin);
             cardsBox.getChildren().add(cardView);
-            
-            if (!cartesAnimees.contains(carte)) {
-                cartesAnimees.add(carte);
+
+            String cardKey = "dealer_" + i;
+            if (!cartesAnimees.contains(cardKey)) {
+                cartesAnimees.add(cardKey);
                 animerCarte(cardView);
             } else if (i == 1 && isDealerTurn && !carteCroupierRevelee) {
                 carteCroupierRevelee = true;
@@ -415,13 +404,13 @@ public class GameController {
                 HBox splitHandsBox = new HBox(15);
                 splitHandsBox.setStyle("-fx-alignment: top-center;");
 
-                VBox boxMain1 = creerBoiteMain("Main 1", p.getMain(), p.calculerScore(), estTourDuJoueur && p.getMainActive() == 1);
-                VBox boxMain2 = creerBoiteMain("Main 2", p.getMain2(), p.calculerScoreMain2(), estTourDuJoueur && p.getMainActive() == 2);
+                VBox boxMain1 = creerBoiteMain(p.getNom() + "_1", "Main 1", p.getMain(), p.calculerScore(), estTourDuJoueur && p.getMainActive() == 1);
+                VBox boxMain2 = creerBoiteMain(p.getNom() + "_2", "Main 2", p.getMain2(), p.calculerScoreMain2(), estTourDuJoueur && p.getMainActive() == 2);
 
                 splitHandsBox.getChildren().addAll(boxMain1, boxMain2);
                 playerBox.getChildren().add(splitHandsBox);
             } else {
-                VBox boxMain1 = creerBoiteMain(null, p.getMain(), p.calculerScore(), false);
+                VBox boxMain1 = creerBoiteMain(p.getNom() + "_1", null, p.getMain(), p.calculerScore(), false);
                 playerBox.getChildren().add(boxMain1);
             }
 
@@ -429,7 +418,7 @@ public class GameController {
         }
     }
 
-    private VBox creerBoiteMain(String titre, List<Carte> cartes, int score, boolean surligner) {
+    private VBox creerBoiteMain(String handKey, String titre, List<Carte> cartes, int score, boolean surligner) {
         VBox box = new VBox(5);
         String bordure = surligner ? "-fx-border-color: yellow; -fx-border-width: 2; -fx-padding: 6;" : "-fx-padding: 6;";
         box.setStyle("-fx-alignment: center; " + bordure);
@@ -447,23 +436,24 @@ public class GameController {
         HBox cardsRow = new HBox(8);
         cardsRow.setStyle("-fx-alignment: center;");
 
-        for (Carte carte : cartes) {
+        for (int idx = 0; idx < cartes.size(); idx++) {
+            Carte carte = cartes.get(idx);
             ImageView cardView = creerImageCarte(carte.getCheminImage());
             cardsRow.getChildren().add(cardView);
-            
-            if (!cartesAnimees.contains(carte)) {
-                cartesAnimees.add(carte);
+
+            String cardKey = handKey + "_" + idx;
+            if (!cartesAnimees.contains(cardKey)) {
+                cartesAnimees.add(cardKey);
                 animerCarte(cardView);
             }
         }
 
         box.getChildren().add(cardsRow);
-
         return box;
     }
 
     private void updateActivePlayerUI() {
-    	boolean estMonTour = !isMultiplayer
+        boolean estMonTour = !isMultiplayer
                 || (currentPlayerIndex < players.size()
                     && players.get(currentPlayerIndex).getNom().equals(localPlayerName));
 
@@ -477,6 +467,7 @@ public class GameController {
             btnAssurance.setDisable(true);
             btnSplit.setDisable(true);
         }
+
         for (int i = 0; i < playersContainer.getChildren().size(); i++) {
             VBox box = (VBox) playersContainer.getChildren().get(i);
             if (i == currentPlayerIndex) {
@@ -485,8 +476,37 @@ public class GameController {
                 box.setStyle("-fx-border-color: white; -fx-border-width: 1; -fx-padding: 10; -fx-alignment: center; -fx-min-width: 160;");
             }
         }
-        updateAssuranceButton();
-        updateSplitButton();
+    }
+
+    private void afficherOverlayResultats(String texteResultats) {
+        VBox overlay = new VBox(20);
+        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.85); -fx-alignment: center; -fx-padding: 50;");
+
+        Label titre = new Label("Résultats de la partie");
+        titre.setStyle("-fx-text-fill: gold; -fx-font-size: 36px; -fx-font-weight: bold;");
+
+        Label detail = new Label(texteResultats);
+        detail.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-text-alignment: center;");
+
+        overlay.getChildren().addAll(titre, detail);
+
+        if (!isMultiplayer || server != null) {
+            Button btnNouvelleManche = new Button("Nouvelle Manche");
+            btnNouvelleManche.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
+            btnNouvelleManche.setOnAction(e -> {
+                fermerOverlayActif();
+                preparerNouvelleManche();
+            });
+            overlay.getChildren().add(btnNouvelleManche);
+        } else {
+            Label attente = new Label("En attente de l'hôte pour la nouvelle manche...");
+            attente.setStyle("-fx-text-fill: #aaaaaa; -fx-font-size: 16px;");
+            overlay.getChildren().add(attente);
+        }
+
+        activeOverlay = overlay;
+        getGameStack().getChildren().add(overlay);
+        if (btnRetourMenu != null) btnRetourMenu.toFront();
     }
 
     private void afficherFinDePartie() {
@@ -502,6 +522,8 @@ public class GameController {
         Button btnMenu = new Button("Retour au Menu");
         btnMenu.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #2196F3; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
         btnMenu.setOnAction(e -> {
+            if (client != null) client.disconnect();
+            if (server != null) server.stop();
             try {
                 Parent menuRoot = FXMLLoader.load(getClass().getResource("layout.fxml"));
                 playersContainer.getScene().setRoot(menuRoot);
@@ -513,6 +535,8 @@ public class GameController {
         Button btnQuitter = new Button("Quitter le jeu");
         btnQuitter.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #f44336; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
         btnQuitter.setOnAction(e -> {
+            if (client != null) client.disconnect();
+            if (server != null) server.stop();
             Platform.exit();
             System.exit(0);
         });
@@ -521,7 +545,9 @@ public class GameController {
         boutons.setStyle("-fx-alignment: center;");
 
         overlay.getChildren().addAll(titre, message, boutons);
+        activeOverlay = overlay;
         getGameStack().getChildren().add(overlay);
+        if (btnRetourMenu != null) btnRetourMenu.toFront();
     }
 
     private void determinerGagnants() {
@@ -533,7 +559,6 @@ public class GameController {
             StringBuilder resultats = new StringBuilder("Score final du Croupier : " + scoreCroupier + "\n\n");
 
             for (Player p : players) {
-                // --- Résolution Main 1 ---
                 int scoreJoueur = p.calculerScore();
                 boolean joueurBlackjack = p.estBlackjack();
                 String prefixeMain1 = p.aSplit() ? p.getNom() + " - Main 1" : p.getNom();
@@ -562,7 +587,6 @@ public class GameController {
                     p.perdreMise();
                 }
 
-                // --- Résolution Main 2 (si Split) ---
                 if (p.aSplit()) {
                     int score2 = p.calculerScoreMain2();
                     resultats.append("   ↳ Main 2 (Score: ").append(score2).append(") - ");
@@ -585,7 +609,6 @@ public class GameController {
                     }
                 }
 
-                // --- Résolution Assurance ---
                 if (p.getMiseAssurance() > 0) {
                     if (croupierBlackjack) {
                         resultats.append("   ✓ Assurance gagnée (+").append(p.getMiseAssurance() * 2).append(" jetons)\n");
@@ -596,37 +619,21 @@ public class GameController {
                     }
                 }
 
-                // --- Vérification d'élimination (après tous les gains cumulés) ---
                 if (p.getPorteMonnaie() <= 0) {
                     resultats.append("   ⚠ ").append(p.getNom()).append(" n'a plus de jetons et est éliminé !\n");
                 }
             }
 
-            buildPlayersUI();
-
-            VBox overlay = new VBox(20);
-            overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.85); -fx-alignment: center; -fx-padding: 50;");
-
-            Label titre = new Label("Résultats de la partie");
-            titre.setStyle("-fx-text-fill: gold; -fx-font-size: 36px; -fx-font-weight: bold;");
-
-            Label detail = new Label(resultats.toString());
-            detail.setStyle("-fx-text-fill: white; -fx-font-size: 20px; -fx-text-alignment: center;");
-
-            Button btnNouvelleManche = new Button("Nouvelle Manche");
-            btnNouvelleManche.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
-
-            overlay.getChildren().addAll(titre, detail, btnNouvelleManche);
-
-            StackPane stack = getGameStack();
-            stack.getChildren().add(overlay);
-
-            btnNouvelleManche.setOnAction(e -> {
-                stack.getChildren().remove(overlay);
-                preparerNouvelleManche();
-            });
-
-            System.out.println("Overlay des résultats affiché avec succès.");
+            if (isMultiplayer && server != null) {
+                NetworkMessage resMsg = new NetworkMessage(NetworkMessage.Type.ROUND_RESULTS);
+                resMsg.players = new ArrayList<>(players);
+                resMsg.croupier = croupier;
+                resMsg.statusMessage = resultats.toString();
+                server.broadcast(resMsg);
+            } else {
+                buildPlayersUI();
+                afficherOverlayResultats(resultats.toString());
+            }
 
         } catch (Exception e) {
             System.err.println("ERREUR FATALE lors de l'affichage des résultats :");
@@ -638,10 +645,14 @@ public class GameController {
         players.removeIf(p -> p.getPorteMonnaie() <= 0);
 
         if (players.isEmpty()) {
-            afficherFinDePartie();
+            if (isMultiplayer && server != null) {
+                server.broadcast(new NetworkMessage(NetworkMessage.Type.GAME_OVER));
+            } else {
+                afficherFinDePartie();
+            }
             return;
         }
-        
+
         cartesAnimees.clear();
         carteCroupierRevelee = false;
 
@@ -651,15 +662,19 @@ public class GameController {
         croupier.viderMain();
 
         currentPlayerIndex = 0;
-        btnTirer.setDisable(false);
-        btnRester.setDisable(false);
 
-        buildPlayersUI();
-        buildDealerUI();
-
-        Platform.runLater(() -> {
-            demanderMises();
-        });
+        if (isMultiplayer && server != null) {
+            NetworkMessage newRoundMsg = new NetworkMessage(NetworkMessage.Type.NEW_ROUND);
+            newRoundMsg.players = new ArrayList<>(players);
+            newRoundMsg.croupier = croupier;
+            server.broadcast(newRoundMsg);
+        } else {
+            btnTirer.setDisable(false);
+            btnRester.setDisable(false);
+            buildPlayersUI();
+            buildDealerUI();
+            Platform.runLater(this::demanderMises);
+        }
     }
 
     private void jouerCroupier() {
@@ -674,6 +689,7 @@ public class GameController {
             System.out.println("Le Croupier tire : " + nouvelleCarte.toString());
 
             buildDealerUI();
+            broadcastState();
 
             PauseTransition pause = new PauseTransition(Duration.seconds(1));
             pause.setOnFinished(event -> tirerCarteCroupierAvecDelai());
@@ -685,48 +701,8 @@ public class GameController {
             pauseFin.setOnFinished(event -> determinerGagnants());
             pauseFin.play();
         }
-        broadcastState();
     }
 
-    @FXML
-    private void executerHit() {
-        if (currentPlayerIndex >= players.size()) return;
-
-        Player currentPlayer = players.get(currentPlayerIndex);
-        currentPlayer.ajouterCarteActive(deck.tirerCarte());
-
-        buildPlayersUI();
-        updateActivePlayerUI();
-        verifierScoreActuel();
-        broadcastState();
-    }
-
-    @FXML
-    private void executerSplit() {
-        if (currentPlayerIndex >= players.size()) return;
-
-        Player currentPlayer = players.get(currentPlayerIndex);
-        if (currentPlayer.peutSplit()) {
-            currentPlayer.effectuerSplit();
-            currentPlayer.getMain().add(deck.tirerCarte());
-            currentPlayer.getMain2().add(deck.tirerCarte());
-
-            buildPlayersUI();
-            updateActivePlayerUI();
-            verifierScoreActuel();
-        }
-        broadcastState();
-    }
-
-    private void updateSplitButton() {
-        if (currentPlayerIndex >= players.size()) {
-            btnSplit.setDisable(true);
-            return;
-        }
-        Player p = players.get(currentPlayerIndex);
-        btnSplit.setDisable(!p.peutSplit());
-    }
-    
     @FXML private void handleHit() {
         if (isMultiplayer) client.send(new NetworkMessage(NetworkMessage.Type.HIT, localPlayerName));
         else executerHit();
@@ -747,7 +723,34 @@ public class GameController {
         else executerAssurance();
     }
 
-    @FXML
+    private void executerHit() {
+        if (currentPlayerIndex >= players.size()) return;
+
+        Player currentPlayer = players.get(currentPlayerIndex);
+        currentPlayer.ajouterCarteActive(deck.tirerCarte());
+
+        buildPlayersUI();
+        updateActivePlayerUI();
+        verifierScoreActuel();
+        broadcastState();
+    }
+
+    private void executerSplit() {
+        if (currentPlayerIndex >= players.size()) return;
+
+        Player currentPlayer = players.get(currentPlayerIndex);
+        if (currentPlayer.peutSplit()) {
+            currentPlayer.effectuerSplit();
+            currentPlayer.getMain().add(deck.tirerCarte());
+            currentPlayer.getMain2().add(deck.tirerCarte());
+
+            buildPlayersUI();
+            updateActivePlayerUI();
+            verifierScoreActuel();
+        }
+        broadcastState();
+    }
+
     private void executerAssurance() {
         if (currentPlayerIndex >= players.size()) return;
 
@@ -757,6 +760,46 @@ public class GameController {
             updateActivePlayerUI();
         }
         broadcastState();
+    }
+
+    private void executerStand() {
+        if (currentPlayerIndex >= players.size()) return;
+
+        Player currentPlayer = players.get(currentPlayerIndex);
+
+        if (currentPlayer.passerAMainSuivante()) {
+            buildPlayersUI();
+            updateActivePlayerUI();
+            verifierScoreActuel();
+            broadcastState();
+            return;
+        }
+
+        currentPlayerIndex++;
+
+        if (currentPlayerIndex >= players.size()) {
+            btnTirer.setDisable(true);
+            btnRester.setDisable(true);
+            btnAssurance.setDisable(true);
+            btnSplit.setDisable(true);
+            buildDealerUI();
+            broadcastState();
+            jouerCroupier();
+        } else {
+            buildPlayersUI();
+            updateActivePlayerUI();
+            verifierScoreActuel();
+            broadcastState();
+        }
+    }
+
+    private void updateSplitButton() {
+        if (currentPlayerIndex >= players.size()) {
+            btnSplit.setDisable(true);
+            return;
+        }
+        Player p = players.get(currentPlayerIndex);
+        btnSplit.setDisable(!p.peutSplit());
     }
 
     private void updateAssuranceButton() {
@@ -777,43 +820,26 @@ public class GameController {
         btnAssurance.setDisable(!peutAssurer);
     }
 
-    @FXML
-    private void executerStand() {
-        if (currentPlayerIndex >= players.size()) return;
-
-        Player currentPlayer = players.get(currentPlayerIndex);
-
-        if (currentPlayer.passerAMainSuivante()) {
-            buildPlayersUI();
-            updateActivePlayerUI();
-            verifierScoreActuel();
-            return;
-            
-        }
-
-        currentPlayerIndex++;
-
-        if (currentPlayerIndex >= players.size()) {
-            btnTirer.setDisable(true);
-            btnRester.setDisable(true);
-            btnAssurance.setDisable(true);
-            btnSplit.setDisable(true);
-            buildDealerUI();
-            jouerCroupier();
-        } else {
-            buildPlayersUI();
-            updateActivePlayerUI();
-            verifierScoreActuel();
-        }
-        broadcastState();
-    }
-
     private void verifierScoreActuel() {
         if (currentPlayerIndex >= players.size()) return;
 
         Player p = players.get(currentPlayerIndex);
         if (p.calculerScoreActuel() >= 21) {
-            handleStand();
+            executerStand();
+        }
+    }
+    
+    @FXML private Button btnRetourMenu;
+
+    @FXML
+    private void handleRetourMenu() {
+        if (client != null) client.disconnect();
+        if (server != null) server.stop();
+        try {
+            Parent menuRoot = FXMLLoader.load(getClass().getResource("layout.fxml"));
+            playersContainer.getScene().setRoot(menuRoot);
+        } catch (Exception ex) {
+            ex.printStackTrace();
         }
     }
 }

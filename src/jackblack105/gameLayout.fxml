@@ -88,5 +88,13 @@
             </image>
         </ImageView>
     </StackPane>
+    <!-- ALWAYS-VISIBLE MENU BUTTON (TOP-LEFT) -->
+    <Button fx:id="btnRetourMenu" text="← Menu" onAction="#handleRetourMenu"
+            StackPane.alignment="TOP_LEFT"
+            style="-fx-font-size: 15px; -fx-font-weight: bold; -fx-background-color: rgba(0, 0, 0, 0.65); -fx-text-fill: white; -fx-padding: 8 16; -fx-background-radius: 6; -fx-border-color: white; -fx-border-radius: 6;">
+        <StackPane.margin>
+            <Insets top="25" left="25" />
+        </StackPane.margin>
+    </Button>
 
 </StackPane>
