@@ -132,8 +132,7 @@ public class LobbyController {
             Parent gameRoot = loader.load();
 
             GameController controller = loader.getController();
-            // Next step: we will add initMultiplayerData(...) to GameController
-            controller.initData(players);
+            controller.initMultiplayerData(players, server, client, localPlayerName);
 
             setupBox.getScene().setRoot(gameRoot);
         } catch (Exception e) {

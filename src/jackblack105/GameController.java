@@ -45,6 +45,16 @@ public class GameController {
     private Player croupier;
     private Set<Carte> cartesAnimees = new HashSet<>();
     private final Map<String, Image> cacheImages = new HashMap<>();
+    
+    private boolean isMultiplayer = false;
+    private GameServer server; // Non-null only on the Host
+    private GameClient client;
+    private String localPlayerName;
+    private Map<String, Integer> pendingBets = new HashMap<>();
+    private VBox activeOverlay = null;
+
+    // Replace Set<Carte> with Set<String> so animations work across network updates
+    private Set<String> cartesAnimees = new HashSet<>();
 
     private ImageView creerImageCarte(String cheminRelatif) {
         Image img = cacheImages.computeIfAbsent(cheminRelatif, path -> {
@@ -75,6 +85,114 @@ public class GameController {
         Platform.runLater(() -> {
             demanderMises();
         });
+    }
+    
+    public void initMultiplayerData(List<Player> selectedPlayers, GameServer server, GameClient client, String localPlayerName) {
+        this.isMultiplayer = true;
+        this.server = server;
+        this.client = client;
+        this.localPlayerName = localPlayerName;
+        this.players = selectedPlayers;
+        this.deck = new Deck();
+        this.croupier = new Player("Croupier", 0);
+        this.currentPlayerIndex = 0;
+
+        // Re-route network listeners from LobbyController to GameController
+        if (this.server != null) {
+            this.server.setOnMessageReceived(this::onServerMessage);
+        }
+        this.client.setOnMessageReceived(this::onClientMessage);
+
+        buildPlayersUI();
+        buildDealerUI();
+
+        Platform.runLater(this::demanderMises);
+    }
+
+    // --- HOST SIDE: Validates actions, updates state, and broadcasts ---
+    private void onServerMessage(NetworkMessage msg) {
+        if (msg.type == NetworkMessage.Type.BET) {
+            pendingBets.put(msg.playerName, msg.betAmount);
+            if (pendingBets.size() >= players.size()) {
+                for (Player p : players) {
+                    p.miser(pendingBets.getOrDefault(p.getNom(), 10));
+                }
+                pendingBets.clear();
+                demarrerManche();
+            }
+            return;
+        }
+
+        // Ignore action buttons if it's not that player's turn
+        if (currentPlayerIndex >= players.size()) return;
+        Player active = players.get(currentPlayerIndex);
+        if (!active.getNom().equals(msg.playerName)) return;
+
+        switch (msg.type) {
+            case HIT:       executerHit(); break;
+            case STAND:     executerStand(); break;
+            case SPLIT:     executerSplit(); break;
+            case ASSURANCE: executerAssurance(); break;
+            default: break;
+        }
+    }
+
+    // --- CLIENT SIDE: Receives synced state and redraws the UI ---
+    private void onClientMessage(NetworkMessage msg) {
+        switch (msg.type) {
+            case STATE_UPDATE:
+                fermerOverlayActif();
+                this.players = msg.players;
+                this.croupier = msg.croupier;
+                this.currentPlayerIndex = msg.currentPlayerIndex;
+                buildPlayersUI();
+                buildDealerUI();
+                updateActivePlayerUI();
+                break;
+
+            case ROUND_RESULTS:
+                this.players = msg.players;
+                this.croupier = msg.croupier;
+                buildPlayersUI();
+                afficherOverlayResultats(msg.statusMessage);
+                break;
+
+            case NEW_ROUND:
+                fermerOverlayActif();
+                this.players = msg.players;
+                this.croupier = msg.croupier;
+                this.currentPlayerIndex = 0;
+                this.cartesAnimees.clear();
+                this.carteCroupierRevelee = false;
+                buildPlayersUI();
+                buildDealerUI();
+                demanderMises();
+                break;
+
+            case GAME_OVER:
+                fermerOverlayActif();
+                afficherFinDePartie();
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    private void broadcastState() {
+        if (!isMultiplayer || server == null) return;
+        NetworkMessage state = new NetworkMessage(NetworkMessage.Type.STATE_UPDATE);
+        state.players = new java.util.ArrayList<>(players);
+        state.croupier = croupier;
+        state.currentPlayerIndex = currentPlayerIndex;
+        server.broadcast(state);
+    }
+
+    private void fermerOverlayActif() {
+        if (activeOverlay != null) {
+            getGameStack().getChildren().remove(activeOverlay);
+            activeOverlay = null;
+        }
     }
     
     private void animerCarte(Node cardNode) {
@@ -133,6 +251,9 @@ public class GameController {
         Map<Player, TextField> inputs = new HashMap<>();
 
         for (Player p : players) {
+            if (isMultiplayer && !p.getNom().equals(localPlayerName)) {
+                continue; // Only show the local player's own bet input
+            }
             HBox ligne = new HBox(15);
             ligne.setStyle("-fx-alignment: center;");
 
@@ -152,6 +273,23 @@ public class GameController {
         btnValider.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
 
         btnValider.setOnAction(e -> {
+        	
+        	if (isMultiplayer) {
+                Player localP = inputs.keySet().iterator().next();
+                int montant = montantsValides.get(localP);
+                btnValider.setDisable(true);
+                erreurLabel.setStyle("-fx-text-fill: #4CAF50; -fx-font-size: 16px; -fx-font-weight: bold;");
+                erreurLabel.setText("Mise envoyée ! En attente des autres joueurs...");
+                client.send(new NetworkMessage(NetworkMessage.Type.BET, localPlayerName, montant));
+            } else {
+                for (Map.Entry<Player, Integer> entry : montantsValides.entrySet()) {
+                    entry.getKey().miser(entry.getValue());
+                }
+                fermerOverlayActif();
+                demarrerManche();
+            }
+        	
+        	
             Map<Player, Integer> montantsValides = new HashMap<>();
 
             for (Player p : players) {
@@ -177,6 +315,7 @@ public class GameController {
         });
 
         overlay.getChildren().addAll(titre, champsMises, erreurLabel, btnValider);
+        activeOverlay = overlay;
         getGameStack().getChildren().add(overlay);
     }
 
@@ -193,6 +332,7 @@ public class GameController {
         updateActivePlayerUI();
 
         verifierScoreActuel();
+        broadcastState();
     }
 
     private void buildDealerUI() {
@@ -323,6 +463,20 @@ public class GameController {
     }
 
     private void updateActivePlayerUI() {
+    	boolean estMonTour = !isMultiplayer
+                || (currentPlayerIndex < players.size()
+                    && players.get(currentPlayerIndex).getNom().equals(localPlayerName));
+
+        btnTirer.setDisable(!estMonTour || currentPlayerIndex >= players.size());
+        btnRester.setDisable(!estMonTour || currentPlayerIndex >= players.size());
+
+        if (estMonTour) {
+            updateAssuranceButton();
+            updateSplitButton();
+        } else {
+            btnAssurance.setDisable(true);
+            btnSplit.setDisable(true);
+        }
         for (int i = 0; i < playersContainer.getChildren().size(); i++) {
             VBox box = (VBox) playersContainer.getChildren().get(i);
             if (i == currentPlayerIndex) {
@@ -531,10 +685,11 @@ public class GameController {
             pauseFin.setOnFinished(event -> determinerGagnants());
             pauseFin.play();
         }
+        broadcastState();
     }
 
     @FXML
-    private void handleHit() {
+    private void executerHit() {
         if (currentPlayerIndex >= players.size()) return;
 
         Player currentPlayer = players.get(currentPlayerIndex);
@@ -543,10 +698,11 @@ public class GameController {
         buildPlayersUI();
         updateActivePlayerUI();
         verifierScoreActuel();
+        broadcastState();
     }
 
     @FXML
-    private void handleSplit() {
+    private void executerSplit() {
         if (currentPlayerIndex >= players.size()) return;
 
         Player currentPlayer = players.get(currentPlayerIndex);
@@ -559,6 +715,7 @@ public class GameController {
             updateActivePlayerUI();
             verifierScoreActuel();
         }
+        broadcastState();
     }
 
     private void updateSplitButton() {
@@ -569,9 +726,29 @@ public class GameController {
         Player p = players.get(currentPlayerIndex);
         btnSplit.setDisable(!p.peutSplit());
     }
+    
+    @FXML private void handleHit() {
+        if (isMultiplayer) client.send(new NetworkMessage(NetworkMessage.Type.HIT, localPlayerName));
+        else executerHit();
+    }
+
+    @FXML private void handleStand() {
+        if (isMultiplayer) client.send(new NetworkMessage(NetworkMessage.Type.STAND, localPlayerName));
+        else executerStand();
+    }
+
+    @FXML private void handleSplit() {
+        if (isMultiplayer) client.send(new NetworkMessage(NetworkMessage.Type.SPLIT, localPlayerName));
+        else executerSplit();
+    }
+
+    @FXML private void handleAssurance() {
+        if (isMultiplayer) client.send(new NetworkMessage(NetworkMessage.Type.ASSURANCE, localPlayerName));
+        else executerAssurance();
+    }
 
     @FXML
-    private void handleAssurance() {
+    private void executerAssurance() {
         if (currentPlayerIndex >= players.size()) return;
 
         Player currentPlayer = players.get(currentPlayerIndex);
@@ -579,6 +756,7 @@ public class GameController {
             buildPlayersUI();
             updateActivePlayerUI();
         }
+        broadcastState();
     }
 
     private void updateAssuranceButton() {
@@ -600,7 +778,7 @@ public class GameController {
     }
 
     @FXML
-    private void handleStand() {
+    private void executerStand() {
         if (currentPlayerIndex >= players.size()) return;
 
         Player currentPlayer = players.get(currentPlayerIndex);
@@ -610,6 +788,7 @@ public class GameController {
             updateActivePlayerUI();
             verifierScoreActuel();
             return;
+            
         }
 
         currentPlayerIndex++;
@@ -626,6 +805,7 @@ public class GameController {
             updateActivePlayerUI();
             verifierScoreActuel();
         }
+        broadcastState();
     }
 
     private void verifierScoreActuel() {

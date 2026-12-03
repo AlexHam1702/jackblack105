@@ -16,6 +16,9 @@ public class NetworkMessage implements Serializable {
         SPLIT,          // Client -> Host
         ASSURANCE,      // Client -> Host
         STATE_UPDATE    // Host -> Clients: full synced table state
+        ROUND_RESULTS,  // Host -> Clients: show results overlay
+        NEW_ROUND,      // Host -> Clients: start next betting phase
+        GAME_OVER       // Host -> Clients: all players eliminated
     }
 
     public Type type;
