@@ -62,7 +62,7 @@ public class Controller {
                 + "- Les cartes numérotées valent leur chiffre.\n"
                 + "- Les têtes (Valet, Dame, Roi) valent 10.\n"
                 + "- L'As vaut 1 ou 11.\n\n"
-                + "Appuyez sur 'Tirer' pour demander une carte, ou 'Rester' pour garder votre main.\n\n"
+                + "Appuyez sur 'Tirer' pour demander une carte, ou 'Rester' pour garder votre main.\n"
                 + "Ce jeu a été développé au cours du parcours Robotique et numérique par\n"
                 + "Baptiste Lhors, Alexandre Hamard, Axel Lupter-Vidal");
         
