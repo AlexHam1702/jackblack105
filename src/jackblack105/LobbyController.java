@@ -22,7 +22,7 @@ public class LobbyController {
     @FXML private Button btnStartGame;
     @FXML private Label statusLabel;
 
-    private GameServer server; // Only non-null on the Host
+    private GameServer server; 
     private GameClient client;
     private String localPlayerName;
     private final List<Player> lobbyPlayers = new ArrayList<>();
@@ -37,15 +37,15 @@ public class LobbyController {
         this.localPlayerName = pseudo;
 
         try {
-            // 1. Start the server
+            //Start server
             server = new GameServer();
             server.setOnMessageReceived(this::onServerMessage);
             server.start();
 
-            // 2. Connect the Host as a local client
+            // Connect Host as local client
             connectAsClient("127.0.0.1", pseudo);
 
-            // 3. Show the Host's Wi-Fi IP and Start button
+            // 3. Show Host IP and Start button
             ipDisplayLabel.setText("Votre IP Wi-Fi : " + GameServer.getLocalWifiIP());
             btnStartGame.setVisible(true);
             btnStartGame.setManaged(true);
@@ -92,7 +92,7 @@ public class LobbyController {
         waitingBox.setManaged(true);
     }
 
-    // --- SERVER SIDE: Handles incoming JOIN messages ---
+    // Handles incoming JOIN messages
     private void onServerMessage(NetworkMessage msg) {
         if (msg.type == NetworkMessage.Type.JOIN) {
             if (lobbyPlayers.size() < 3) {
@@ -105,7 +105,7 @@ public class LobbyController {
         }
     }
 
-    // --- CLIENT SIDE: Updates the waiting room or launches the game ---
+    // Updates waiting room or launches game ---
     private void onClientMessage(NetworkMessage msg) {
         if (msg.type == NetworkMessage.Type.LOBBY_UPDATE) {
             playersListView.getItems().clear();

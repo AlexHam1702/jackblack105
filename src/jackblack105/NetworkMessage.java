@@ -7,10 +7,10 @@ public class NetworkMessage implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public enum Type {
-        JOIN,           // Client -> Host: player joins lobby with a name
+        JOIN,           // Client -> Host: player joins lobby with name
         LOBBY_UPDATE,   // Host -> Clients: updated list of connected player names
-        START_GAME,     // Host -> Clients: transition from lobby to game table
-        BET,            // Client -> Host: player submits their bet
+        START_GAME,     // Host -> Clients: transition lobby to game table
+        BET,            // Client -> Host: player submits bet
         HIT,            // Client -> Host
         STAND,          // Client -> Host
         SPLIT,          // Client -> Host
