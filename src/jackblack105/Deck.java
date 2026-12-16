@@ -12,7 +12,7 @@ public class Deck {
         melanger();
     }
 
-    // Fills the deck with 52 standard cards
+    // Fills deck with 52 standard cards
     private void genererPaquet() {
         String[] couleurs = {"hearts", "diamonds", "clubs", "spades"};
         String[] noms = {"2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king", "ace"};
@@ -25,18 +25,18 @@ public class Deck {
         }
     }
 
-    // Randomizes the order of the cards
+    // Randomizes order of cards
     public void melanger() {
         Collections.shuffle(this.cartes);
     }
 
-    // Removes and returns the top card from the deck
+    // Removes and returns top card from deck
     public Carte tirerCarte() {
         if (this.cartes.isEmpty()) {
             System.out.println("Le paquet est vide ! Création d'un nouveau paquet...");
             genererPaquet();
             melanger();
         }
-        return this.cartes.remove(0); // Removes the card at index 0 and gives it to the caller
+        return this.cartes.remove(0); // Removes card at index 0 and gives it to caller
     }
 }

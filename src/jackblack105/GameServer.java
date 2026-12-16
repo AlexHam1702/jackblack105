@@ -69,7 +69,7 @@ public class GameServer {
         }
     }
 
-    // Finds the Host's actual local Wi-Fi IPv4 address (e.g. 192.168.1.42)
+    // Finds Host actual local Wi-Fi IPv4 address
     public static String getLocalWifiIP() {
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();

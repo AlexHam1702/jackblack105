@@ -25,7 +25,7 @@ public class Controller {
 
     @FXML
     public void initialize() {
-        // Populate the menu with options for 1 to 3 players
+        // Populate menu with options for 1 to 3 players
         playerCountComboBox.getItems().addAll(1, 2, 3);
         
         // Set default value and trigger the field generation
@@ -53,7 +53,7 @@ public class Controller {
     
     @FXML
     public void showInfo(ActionEvent event) {
-        // Creates a simple pop-up dialog with the game rules
+        // Creates simple pop-up dialog with game rules
         Alert alert = new Alert(AlertType.INFORMATION);
         alert.setTitle("Informations sur le jeu");
         alert.setHeaderText("Règles du Blackjack");
@@ -71,7 +71,7 @@ public class Controller {
 
     @FXML
     public void quitGame(ActionEvent event) {
-        // Safely closes the JavaFX application
+        // Safely closes JavaFX application
         Platform.exit();
         System.exit(0);
     }
@@ -90,36 +90,36 @@ public class Controller {
     public void launchGame(ActionEvent event) throws Exception {
         List<Player> activePlayers = new ArrayList<>();
         
-        // Loop through the container to extract the text from each TextField
+        // Loop through container to extract text from each TextField
         for (Node node : playerNamesContainer.getChildren()) {
             if (node instanceof TextField) {
                 TextField field = (TextField) node;
                 String name = field.getText().trim();
                 
-                // Use the prompt text if they left it blank
+                // Use prompt text if they left it blank
                 if (name.isEmpty()) {
                     name = field.getPromptText();
                 }
                 
-                // Create a new Player object with 1000 starting chips (adjust as needed)
+                // Create new Player object with 1000 starting chips (adjust as needed)
                 activePlayers.add(new Player(name, 1000));
             }
         }
         
         System.out.println("Starting game with " + activePlayers.size() + " players!");
         
-        // Create an FXMLLoader instance instead of calling the static load() method
+        // Create FXMLLoader instance instead of calling the static load() method
         FXMLLoader loader = new FXMLLoader(getClass().getResource("gameLayout.fxml"));
         Parent gameBoard = loader.load();
         
-        // Retrieve the GameController and pass the player data
+        // Retrieve GameController and pass player data
         GameController controller = loader.getController();
         controller.initData(activePlayers);
         
-        // Get the current window (Stage) from the button click event
+        // Get current window (Stage) from button click event
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         
-        // Reuse the existing scene (already sized to the screen)
+        // Reuse existing scene (already sized to screen)
         stage.getScene().setRoot(gameBoard);
     }
 }

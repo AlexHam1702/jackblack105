@@ -267,7 +267,7 @@ public class GameController {
         btnValider.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10 25; -fx-background-radius: 5;");
 
         btnValider.setOnAction(e -> {
-            // 1. Validate inputs first
+            // Validate inputs first
             Map<Player, Integer> montantsValides = new HashMap<>();
 
             for (Player p : inputs.keySet()) {
@@ -284,7 +284,7 @@ public class GameController {
                 }
             }
 
-            // 2. Apply bets (Network vs Single-player)
+            // Apply bets (Network vs Single-player)
             if (isMultiplayer) {
                 Player localP = inputs.keySet().iterator().next();
                 int montant = montantsValides.get(localP);
